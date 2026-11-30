@@ -95,6 +95,16 @@ def assert_rejects_empty_labels(path: Path) -> None:
         raise AssertionError("Expected empty label files to fail.")
 
 
+def assert_reports_unreadable_labels(path: Path) -> None:
+    try:
+        load_labels(path)
+    except RuntimeError as exc:
+        if "Could not read labels file" not in str(exc):
+            raise AssertionError(f"Unexpected unreadable-label error: {exc}") from exc
+    else:
+        raise AssertionError("Expected invalid UTF-8 labels to fail.")
+
+
 def assert_rejects_invalid_model_paths(path: Path) -> None:
     path.mkdir()
     model_dir = path / "model.yml"
@@ -238,6 +248,10 @@ def main() -> None:
         empty_labels_path = temp_path / "empty-labels.json"
         empty_labels_path.write_text("{}", encoding="utf-8")
         assert_rejects_empty_labels(empty_labels_path)
+
+        unreadable_labels_path = temp_path / "unreadable-labels.json"
+        unreadable_labels_path.write_bytes(b"\xff\xfe")
+        assert_reports_unreadable_labels(unreadable_labels_path)
 
         assert_rejects_invalid_model_paths(temp_path / "invalid-model-paths")
 

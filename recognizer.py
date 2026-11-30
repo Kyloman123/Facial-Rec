@@ -60,6 +60,8 @@ def load_recognizer(model_path: Path, labels_path: Path):
 def load_labels(labels_path: Path) -> dict[int, str]:
     try:
         raw_labels = json.loads(labels_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError) as exc:
+        raise RuntimeError(f"Could not read labels file {labels_path}.") from exc
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"Labels file {labels_path} is not valid JSON.") from exc
 
