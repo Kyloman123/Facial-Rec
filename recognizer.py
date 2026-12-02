@@ -90,6 +90,13 @@ def load_labels(labels_path: Path) -> dict[int, str]:
     return labels
 
 
+def read_recognition_frame(camera, camera_index: int):
+    ok, frame = camera.read()
+    if not ok:
+        raise RuntimeError(f"Camera index {camera_index} stopped returning frames.")
+    return frame
+
+
 def main() -> None:
     args = parse_args()
     recognizer, labels = load_recognizer(args.model, args.labels)
@@ -103,9 +110,7 @@ def main() -> None:
 
     try:
         while True:
-            ok, frame = camera.read()
-            if not ok:
-                break
+            frame = read_recognition_frame(camera, args.camera)
 
             frame = cv2.flip(frame, 1)
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)

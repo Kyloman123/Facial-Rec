@@ -17,7 +17,7 @@ from face_collect import (
 )
 from face_train import load_training_data, validate_output_paths
 from opencv_utils import create_lbph_recognizer, load_frontal_face_cascade
-from recognizer import load_labels, load_recognizer
+from recognizer import load_labels, load_recognizer, read_recognition_frame
 
 
 def assert_raises_runtime_error(path: Path) -> None:
@@ -199,6 +199,17 @@ def assert_reports_camera_read_failure() -> None:
         raise AssertionError("Expected a failed camera read to raise an error.")
 
 
+def assert_reports_recognition_camera_failure() -> None:
+    camera = SimpleNamespace(read=lambda: (False, None))
+    try:
+        read_recognition_frame(camera, camera_index=2)
+    except RuntimeError as exc:
+        if "Camera index 2 stopped returning frames" not in str(exc):
+            raise AssertionError(f"Unexpected recognition camera error: {exc}") from exc
+    else:
+        raise AssertionError("Expected a failed recognition camera read to raise an error.")
+
+
 def main() -> None:
     assert clean_label(" Kylo Dev! ") == "KyloDev"
     assert clean_label("person_01-test") == "person_01-test"
@@ -214,6 +225,7 @@ def main() -> None:
     assert_explains_missing_cascade()
     assert_reports_failed_sample_write(Path("data/faces/Alice/Alice_0000.png"))
     assert_reports_camera_read_failure()
+    assert_reports_recognition_camera_failure()
     assert_rejects_shared_model_output(Path("models/output.yml"))
 
     with tempfile.TemporaryDirectory() as temp_dir:
